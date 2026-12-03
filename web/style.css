@@ -60,6 +60,20 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 nav { display: flex; gap: 18px; overflow-x: auto; }
 nav a { color: var(--muted); white-space: nowrap; }
 nav a:hover { color: var(--text); text-decoration: none; }
+.switch { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.switch:hover { color: var(--text); }
+.switch input {
+	appearance: none; flex: none; position: relative; width: 32px; height: 18px; margin: 0;
+	border-radius: 9px; background: var(--muted); cursor: pointer; transition: background .2s;
+}
+.switch input::before {
+	content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+	border-radius: 50%; background: #fff; transition: transform .2s ease;
+}
+.switch input:checked { background: var(--accent); }
+.switch input:checked::before { transform: translateX(14px); }
+.switch input:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; } /* inset: nav clips overflow */
+@media (prefers-reduced-motion: reduce) { .switch input, .switch input::before { transition: none; } }
 .install-btn { margin-left: auto; flex: none; }
 .install-hint {
 	position: absolute; top: calc(100% + 8px); right: 16px; left: 16px; max-width: 360px; margin-left: auto;

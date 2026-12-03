@@ -114,6 +114,43 @@ async function deleteFile(f, row, btn) {
 	}
 }
 
+// ---------- admin view ----------
+// Signed-in admins can swap their own history for the list of all uploads.
+
+const adminToggle = $("#admin-view-toggle");
+let allFiles = null; // the panel, once an admin is signed in
+
+function enableAdminView() {
+	allFiles = adminPanel($("#all-files"), () => {
+		if (!allFiles) return;
+		allFiles = null;
+		$("#admin-link").hidden = $("#admin-view").hidden = true;
+		$("#admin-footer-link").hidden = false;
+		toast("Als Admin abgemeldet");
+		showFiles();
+	});
+	adminToggle.checked = store("admin-view") === "1";
+	$("#admin-link").hidden = $("#admin-view").hidden = false;
+}
+
+// Shows and (re)loads whichever file list is selected.
+function showFiles() {
+	const all = Boolean(allFiles) && adminToggle.checked;
+	$("#history").hidden = all;
+	$("#all-files").hidden = !all;
+	$("#files-link").hash = all ? "#all-files" : "#history";
+	if (all) refreshAllFiles(); else loadHistory();
+}
+
+function refreshAllFiles() {
+	allFiles?.load().catch((e) => { if (e.status !== 401) toast(`Fehler beim Laden: ${e.message}`); });
+}
+
+adminToggle.addEventListener("change", () => {
+	store("admin-view", adminToggle.checked ? "1" : "0");
+	showFiles();
+});
+
 // ---------- upload ----------
 
 const queue = [];
@@ -246,6 +283,7 @@ function upload(job) {
 				item.done(res.url, res.filename, res.inline);
 				$("#empty")?.remove();
 				tbody.prepend(fileRow({ id: res.success, filename: res.filename, url: res.url, inline: res.inline, time: Date.now() / 1000, size: file.size }, true));
+				if (adminToggle.checked) refreshAllFiles();
 			} else {
 				setState(job, "failed");
 				item.fail(res.error || `Fehler (HTTP ${xhr.status})`);
@@ -724,12 +762,12 @@ async function init() {
 	$("#maxsize").textContent = fmtSize(cfg.maxBytes);
 	$("#retention").textContent = `${cfg.retentionDays} ${cfg.retentionDays === 1 ? "Tag" : "Tage"}`;
 	if (cfg.admin) {
-		// Signed-in admins get the link in the top bar; everyone else finds it in the footer.
+		// Signed-in admins get the link in the top bar, plus the view toggle; everyone else finds it in the footer.
 		const signedIn = await fetch("/api/admin/session").then((r) => r.ok, () => false);
-		$(signedIn ? "#admin-link" : "#admin-footer-link").hidden = false;
+		if (signedIn) enableAdminView(); else $("#admin-footer-link").hidden = false;
 	}
 	renderUUID();
-	loadHistory();
+	showFiles();
 	loadShare();
 }
 init();

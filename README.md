@@ -8,7 +8,7 @@ Small anonymous file upload service – successor of ul2 (PHP).
 - Files keep their original name; each URL contains a random 128-bit token (`/files/<token>/<name>`), so links can't be guessed
 - Files expire after `RETENTION_DAYS` (built-in hourly cleanup, no cron needed)
 - Per-client limits on uploads, history lookups and admin login attempts; uploads pause when the disk runs low
-- Admin page at `/admin` (all uploads, delete, run cleanup now)
+- Admin page at `/admin` (all uploads, delete, run cleanup now); signed-in admins can also switch the main page between their own and all uploads
 - curl: `curl -T file https://host/` prints the link
 - ShareX: per-user `.sxcu` download on the main page; `POST /upload.php` still works for old configs
 
