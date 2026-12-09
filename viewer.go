@@ -128,7 +128,11 @@ legacy().then(done,function(){done(false)})})}
 var v=document.querySelectorAll("[data-view]");
 function show(){for(var j=0;j<v.length;j++)document.getElementById(v[j].dataset.view).hidden=!v[j].checked}
 for(var i=0;i<v.length;i++)v[i].addEventListener("change",show);
-if(v.length)show()
+if(v.length)show();
+var w=document.getElementById("wrap"),x=document.getElementById("txt");if(w&&x){
+function wrap(on){x.classList.toggle("wrap",on);w.setAttribute("aria-pressed",on?"true":"false");try{localStorage.setItem("viewer-wrap",on?"1":"")}catch(e){}}
+var on=false;try{on=localStorage.getItem("viewer-wrap")==="1"}catch(e){}
+wrap(on);w.addEventListener("click",function(){wrap(!x.classList.contains("wrap"))})}
 })();`
 
 var viewerCSP = "default-src 'none'; script-src 'sha256-" + scriptHash(viewerScript) + "'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -161,6 +165,7 @@ main { width: 100%; max-width: 1200px; margin: 0 auto; background: var(--card); 
 .btn { font: inherit; font-size: .9em; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-decoration: none; cursor: pointer; }
 .btn:hover { border-color: var(--accent); color: var(--accent); }
 .btn.sq { display: inline-flex; padding: 4px 7px; }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn svg { width: 1.25em; height: 1.25em; margin: .125em 0; fill: currentColor; } /* as tall as a text line */
 /* segmented control: two radios, a thumb slides under the selected one */
 .seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: .9em; }
@@ -180,6 +185,10 @@ main { width: 100%; max-width: 1200px; margin: 0 auto; background: var(--card); 
 .code { margin: 0; padding: 8px 0; counter-reset: n; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; width: max-content; min-width: 100%; }
 .l { display: block; padding-right: 14px; white-space: pre; min-height: 1.5em; }
 .l::before { counter-increment: n; content: counter(n); display: inline-block; min-width: 5ch; margin-right: 14px; padding-left: 10px; text-align: right; color: var(--muted); user-select: none; -webkit-user-select: none; }
+/* wrapped: continuation lines indent past the line numbers */
+.wrap .code { width: auto; }
+.wrap .l { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(5ch + 24px); }
+.wrap .l::before { margin-left: calc(-5ch - 24px); }
 table { border-collapse: collapse; font-size: 13px; }
 th, td { border: 1px solid var(--border); padding: 3px 10px; text-align: left; white-space: pre; vertical-align: top; }
 th { background: var(--head); position: sticky; top: 0; }
@@ -211,6 +220,7 @@ td.n::before { content: counter(r); }
 <span class="name" title="{{.Name}}">{{.Name}}</span>
 <span class="meta">{{.Size}}{{if .Lines}} · {{.Lines}} {{if eq .Lines "1"}}Zeile{{else}}Zeilen{{end}}{{end}}</span>
 <span class="btns">
+{{if .Text}}<button type="button" class="btn sq" id="wrap" aria-pressed="false" title="Zeilen umbrechen" aria-label="Zeilen umbrechen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4V5zm0 12h6v2H4v-2zm0-6h13a4 4 0 0 1 0 8h-2.2l1.6 1.6-1.4 1.4-4-4 4-4 1.4 1.4-1.6 1.6H17a2 2 0 0 0 0-4H4v-2z"/></svg></button>{{end}}
 {{if .Rendered}}<span class="seg" role="radiogroup" aria-label="Ansicht"><input type="radio" name="view" id="v1" data-view="md" checked><label for="v1">Gerendert</label><input type="radio" name="view" id="v2" data-view="txt"><label for="v2">Quelltext</label><span class="thumb" aria-hidden="true"></span></span>{{end}}
 {{if .Table}}<span class="seg" role="radiogroup" aria-label="Ansicht"><input type="radio" name="view" id="v1" data-view="tbl" checked><label for="v1">Tabelle</label><input type="radio" name="view" id="v2" data-view="txt"><label for="v2">Text</label><span class="thumb" aria-hidden="true"></span></span>{{end}}
 <a class="btn" href="{{.Raw}}">Raw</a>
