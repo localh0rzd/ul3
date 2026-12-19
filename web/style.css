@@ -152,7 +152,8 @@ label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; 
 .pitem .link { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .pitem .link input {
 	flex: 1 1 12em; min-width: 0;
-	font: .9rem var(--mono); color: var(--text);
+	/* Leave room for underscores, which Chromium can clip at the default line height. */
+	font: .9rem/1.5 var(--mono); color: var(--text);
 	background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
 }
 
