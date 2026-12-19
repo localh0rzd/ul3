@@ -1,6 +1,7 @@
 # Caddy in front of ul3 (Caddy and ul3 on the same Docker network).
 # Caddy sets X-Forwarded-Proto/Host itself and has no body-size limit by
 # default; ul3 enforces MAX_UPLOAD_MB.
+# Use Caddy 2.10+ and its default TLS curves for hybrid X25519MLKEM768 key exchange.
 
 ul.example.com {
 	encode zstd gzip

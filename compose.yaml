@@ -1,6 +1,7 @@
-# ul3 behind Traefik (v2/v3). Assumes an existing Traefik container on the
-# external network "proxy" with an entrypoint "websecure" and a cert resolver
-# "letsencrypt" – adjust the names to match your setup.
+# ul3 behind Traefik (v2/v3). For post-quantum TLS, use Traefik built with
+# Go 1.24+ and its default TLS curve preferences. Assumes an existing Traefik
+# container on the external network "proxy" with an entrypoint "websecure"
+# and a cert resolver "letsencrypt" – adjust the names to match your setup.
 #
 # For Caddy instead, remove the labels and see Caddyfile.example.
 

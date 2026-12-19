@@ -6,7 +6,6 @@ import (
 	"embed"
 	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -24,6 +23,8 @@ var webFS embed.FS
 
 type config struct {
 	Listen        string
+	TLSCertFile   string
+	TLSKeyFile    string
 	DataDir       string
 	PublicURL     string // optional, e.g. https://ul.example.com
 	MaxBytes      int64
@@ -94,6 +95,8 @@ func loadConfig() config {
 	}
 	return config{
 		Listen:        env("LISTEN", ":8080"),
+		TLSCertFile:   os.Getenv("TLS_CERT_FILE"),
+		TLSKeyFile:    os.Getenv("TLS_KEY_FILE"),
 		DataDir:       env("DATA_DIR", "/data"),
 		PublicURL:     strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
 		MaxBytes:      envInt("MAX_UPLOAD_MB", 100) << 20,
@@ -114,8 +117,13 @@ func main() {
 	flag.Parse()
 
 	cfg := loadConfig()
+	tlsConfig, err := cfg.tlsConfig()
+	if err != nil {
+		slog.Error("TLS configuration", "err", err)
+		os.Exit(1)
+	}
 	if *healthcheck {
-		os.Exit(runHealthcheck(cfg.Listen))
+		os.Exit(runHealthcheck(cfg.Listen, tlsConfig))
 	}
 
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
@@ -148,6 +156,7 @@ func main() {
 	srv := &http.Server{
 		Addr:              cfg.Listen,
 		Handler:           app.routes(),
+		TLSConfig:         tlsConfig,
 		ReadHeaderTimeout: 15 * time.Second,
 		ReadTimeout:       time.Minute, // uploads extend this per request (UPLOAD_TIMEOUT_MINUTES)
 		IdleTimeout:       2 * time.Minute,
@@ -160,27 +169,14 @@ func main() {
 	}()
 
 	slog.Info("ul3 listening", "addr", cfg.Listen, "data", cfg.DataDir,
-		"max_upload_mb", cfg.MaxBytes>>20, "retention", cfg.Retention, "admin", cfg.AdminPassword != "")
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		"max_upload_mb", cfg.MaxBytes>>20, "retention", cfg.Retention, "admin", cfg.AdminPassword != "", "tls", tlsConfig != nil)
+	if tlsConfig != nil {
+		err = srv.ListenAndServeTLS("", "") // the configured key pair is already loaded
+	} else {
+		err = srv.ListenAndServe()
+	}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("server", "err", err)
 		os.Exit(1)
 	}
-}
-
-func runHealthcheck(listen string) int {
-	addr := listen
-	if strings.HasPrefix(addr, ":") {
-		addr = "127.0.0.1" + addr
-	}
-	c := http.Client{Timeout: 3 * time.Second}
-	resp, err := c.Get("http://" + addr + "/healthz")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return 1
-	}
-	return 0
 }
